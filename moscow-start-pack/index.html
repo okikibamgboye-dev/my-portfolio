@@ -220,9 +220,37 @@ function links(keys,hits){keys.slice(0,3).forEach(k=>{const b=document.createEle
 function tog(o){$("#chat").hidden=!o;$("#fab").setAttribute("aria-expanded",o);if(o){if(!$("#log").children.length)say("Привет! I'm Mayak, your guiding light in Moscow. Ask me anything about settling in, and I'll point you to the right page.","bot");$("#aq").focus()}}
 $("#fab").onclick=()=>tog($("#chat").hidden);$("#cx").onclick=()=>tog(false);
 let busy=false;
+const QA=[
+[/emergenc|police|ambulance|fire|gas leak|danger|attack|robbed/i,"If it’s urgent, call 112 now. You can also call 102 for police, 103 for an ambulance, 101 for fire and 104 for gas.",["survival"]],
+[/sick|ill\b|doctor|hospital|clinic|health|medic|pharmacy/i,"For an urgent medical problem, call 103 or 112. For anything less urgent, your university’s international office can tell you where students are seen. Keep your health insurance documents with you.",["survival"]],
+[/lost|stolen|passport|embassy/i,"For lost documents, go to the police and contact your embassy or consulate. For a lost bank card, contact your bank’s official support straight away.",["survival"]],
+[/sim\b|sim card|mobile|phone number|operator|mts|beeline|megafon|internet|data plan/i,"Choose an operator (MTS, Beeline, MegaFon, T2 or Yota). Expect to need your passport and its notarised translation, SNILS, Gosuslugi, biometrics and your phone’s IMEI. Check the operator’s current list, then visit their shop in person.",["sim"]],
+[/bank|sber|alfa|t-bank|account|money|mir|card\b/i,"Good places to start are Sberbank, Alfa-Bank and T-Bank. Bring your passport, its translation where required, your visa, migration card, registration and a Russian phone number. Foreign Visa and Mastercard cards generally don’t work here.",["banking"]],
+[/visa|rvp|vnzh|residen|graduat|after (my )?stud|immigra|extend/i,"First check which document covers your stay and when it expires. Your options may include further study, RVPO, or an employer-sponsored route. Speak to your international office early.",["staying"]],
+[/registration|accommodat|rent|landlord|dorm|hostel|apartment|flat|housing|room/i,"View the place, confirm who the landlord is, read the agreement and keep receipts. Make sure someone is arranging your migration registration, because signing a lease doesn’t do it.",["survival"]],
+[/report|sunday|submit/i,"Your weekly report goes on the Russian learning page. Note what you completed, what was hard and your goals for next week.",["russian"]],
+[/russian|language|course|kalinka|learn|duolingo|anki/i,"Start with Sistema Kalinka’s video course, and aim for about 3 hours of lessons a week plus some speaking and listening. Anki and Duolingo are handy extras.",["russian"]],
+[/cloth|wear|coat|jacket|shoe|boot|fashion/i,"For clothes and shoes, try Silkworm or Prime Store, or browse around Savyolovskaya and Dubrovka. Check the branch location before you go.",["shopping"]],
+[/grocer|food|supermarket|eat|cook/i,"For groceries, try Pyaterochka, Perekrestok, Magnit or Lenta. Yandex Eats is there for delivery.",["shopping"]],
+[/electronic|laptop|charger|computer|household|furniture|stationery/i,"DNS is good for electronics, and Fix Price for cheap household bits and stationery.",["shopping"]],
+[/shop|buy|store|market|online|ozon|wildberries|discount|loyalty/i,"For online shopping, use Ozon or Wildberries. In stores, the X5 Club and Magnit Plus loyalty cards can save you money.",["shopping"]],
+[/metro|transport|bus|taxi|troika|map|direction|get around|get to|how to reach|commute|travel/i,"Get a Troika card, then use Yandex Maps or Yandex Metro to plan routes. Yandex Go is there for taxis.",["apps","survival"]],
+[/app\b|apps|translat|telegram|whatsapp|download/i,"Useful apps are Yandex Maps, Yandex Go, Yandex Translate and Telegram. Download offline maps and language packs too.",["apps"]],
+[/winter|cold|snow|weather|warm/i,"Bring a warm coat, water-resistant boots with good grip, thermal layers, gloves, a scarf and a hat. Watch out for ice!",["survival"]],
+[/work|job|employ|earn|part.?time|salary/i,"Look on hh.ru or SuperJob. Common options include tutoring, delivery and food service. Before you start, ask your international office whether your status lets you work.",["work"]],
+[/friend|communit|group|meet|nigeria|african|lonely/i,"Try your university’s international student channels, NIDO Russia for the Nigerian community, or the Moscow International chat on Telegram.",["communities"]],
+[/event|festival|museum|things to do|weekend|fun|volunteer|culture/i,"Try VDNKh, the Kremlin Museums or Winzavod, or join a university conversation club. STUDFEST is listed for 25–27 January 2027.",["events"]],
+[/just (arrived|landed)|new here|start|first|checklist/i,"Welcome! Start with your migration registration, a SIM card and a bank account, then learn your nearest metro station. The 30-day checklist will keep you on track.",["survival","sim","banking"]],
+[/thank|spasibo|спасибо/i,"Пожалуйста! I’m always happy to help. What’s next?",[]],
+[/^(hi|hello|hey|privet|привет|good (morning|evening))\b/i,"Привет! What are you sorting out today?",[]]];
+const CHIPS=["I just arrived","SIM card","Banking","Visa","Shopping","Make friends"];
+function chips(){const box=document.createElement("div");CHIPS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{$("#aq").value=t;$("#af").requestSubmit()};box.append(b)});$("#log").append(box);box.scrollIntoView({block:"nearest"})}
+function answer(q,out){const best=QA.find(a=>a[0].test(q));
+if(best){out.textContent=best[1];links(best[2],[])}else{out.textContent="Let’s find it together. Pick a topic below, or try a word like SIM, bank, visa or metro.";chips()}
+out.scrollIntoView({block:"nearest"})}
 $("#af").onsubmit=async e=>{e.preventDefault();const q=$("#aq").value.trim();if(!q||busy)return;busy=true;$("#aq").value="";say(q,"me");const hits=find(q),keys=[...new Set(hits.map(x=>x.k))],out=say("Looking…","bot");
 const near=[[/cloth|wear|coat|jacket|shoe|boot/i,"For clothes and shoes, try Silkworm or Prime Store, or browse around Savyolovskaya and Dubrovka.","shopping"],[/food|grocer|supermarket/i,"For groceries, try Pyaterochka, Perekrestok, Magnit or Lenta.","shopping"],[/phone|laptop|electronic/i,"For electronics, DNS is a good place to start.","shopping"]].find(n=>n[0].test(q));
-const fallback=()=>{if(near){out.textContent=near[1];links([near[2]],hits);return}out.textContent=hits.length?"This should help: “"+hits[0].t.slice(0,220)+"”":"Happy to help! Start with the map, or ask me about SIM cards, banking, visas, shopping or getting around.";links(keys.length?keys:["survival","links"],hits)};
+const fallback=()=>answer(q,out);
 if(!AI){fallback();busy=false;return}
 try{const guide=Object.entries(P).map(([k,x])=>{const d=new DOMParser().parseFromString(x[1].replace(/<\/(td|th)>/g," | ").replace(/<\/(tr|p|li|h2|h3)>/g,"\n"),"text/html");return `## [${k}] ${x[0]}\n${d.body.textContent.replace(/\n\s*\n+/g,"\n")}`}).join("\n\n");
 const prompt=`You are Mayak, the warm, upbeat guide buddy of the Moscow Start Pack website. Answer in the visitor's language, in under 90 words.
@@ -298,13 +326,19 @@ const msk=(add=0)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Moscow"}).f
 const fact=()=>"Fun fact: "+FACTS[Math.random()*FACTS.length|0];
 function today(){const t=DAYS[msk().slice(5)];if(t)return t;for(let i=1;i<=7;i++){const n=DAYS[msk(i).slice(5)];if(n)return `Coming up in ${i} day${i>1?"s":""}: ${n.replace(/^(Today is|It’s|Today’s) /,"")}`}return ""}
 const trivia=()=>Math.random()<.4&&today()||fact();
+async function liveToday(){const out=say("Looking…","bot");let w="";
+try{const u="https://api.open-meteo.com/v1/forecast?latitude=55.7558&longitude=37.6173&current=temperature_2m,apparent_temperature&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=Europe%2FMoscow&forecast_days=1";
+const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json(),n=Math.round,c=j.current,d=j.daily,feels=n(c.apparent_temperature);
+w=`Moscow right now: ${n(c.temperature_2m)}°C, feels like ${feels}°C. Today ${n(d.temperature_2m_min[0])}° to ${n(d.temperature_2m_max[0])}°C, ${d.precipitation_probability_max[0]}% chance of rain or snow.`+(feels<=-10?" Wrap up well: hat, gloves and warm boots!":feels<=0?" It’s freezing, so take a warm coat.":"")}catch(_){w="Here’s where to look for today’s weather and events."}
+out.textContent=[today(),w].filter(Boolean).join("\n\n");
+for(const[t,h]of[["City news and events: mos.ru","https://www.mos.ru/"],["Weather data by Open-Meteo.com","https://open-meteo.com/"]]){const a=document.createElement("a");a.href=h;a.target="_blank";a.rel="noopener";a.textContent=t;a.style.display="block";out.append(a)}}
 async function whatsOn(){const out=say("Looking…","bot"),d=msk();
 try{if(!AI||!(await AI.limits()).webSearch)throw 0;
 const r=await AI(`Today in Moscow is ${d}. Search the web for what matters in Moscow on this exact date for an international student: holidays, public events, transport changes or closures. Give up to 3 short items in plain text, under 90 words. Only include items your sources date to this day; if you find none, say so.`,{webSearch:true,cache:false,onText:({text})=>out.textContent=text});
 out.textContent=r.text;(r.sources||[]).filter(x=>/^https:\/\//.test(x.url)).slice(0,3).forEach(x=>{const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.textContent=x.title||x.url;a.style.display="block";out.append(a)})}
 catch(_){out.textContent=(today()||"I have no special date noted for today.")+"\n\nI can’t search live news in this view, so check mos.ru for today’s events."}}
 fab.addEventListener("click",()=>{if($("#chat").hidden||$("#extras"))return;const box=document.createElement("div");box.id="extras";
-[["Fun fact",()=>say(fact(),"bot")],...(AI?[["What’s on today?",whatsOn]]:[])].forEach(([t,f])=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=f;box.append(b)});$("#log").append(box);const n=today();if(n)say(n,"bot")});
+[["Fun fact",()=>say(fact(),"bot")],["What’s on today?",AI?whatsOn:liveToday]].forEach(([t,f])=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=f;box.append(b)});$("#log").append(box);const n=today();if(n)say(n,"bot")});
 setTimeout(()=>{const n=today();if(n&&!busyNow()){mood("joy",4000);wave();speak(n)}},9000);
 
 function polish(){const h=v.querySelector(".hero");if(!h||h.querySelector(".eyebrow"))return;const k=location.hash.slice(1),home=!P[k]&&k!="map",t=h.querySelector("h1");if(!t)return;
